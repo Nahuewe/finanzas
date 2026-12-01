@@ -1,4 +1,4 @@
-import { esc, fmtFull } from '../helpers.js';
+import { esc, fmtFull, fmtDate } from '../helpers.js';
 import { store } from '../storage.js';
 import { allAccounts, accountCurrency, accountMovements, estimatedBalance, loadSaldos } from '../accounts.js';
 import { FX } from '../externalData.js';
@@ -67,7 +67,7 @@ export function renderMetas() {
     else {
       lines.push(`Faltan <strong>${money(p.falta, g.moneda)}</strong>.`);
       if (p.meses === null) lines.push('Sin fecha límite.');
-      else if (p.meses === 0) lines.push(`La fecha (${esc(g.fecha)}) ya pasó.`);
+      else if (p.meses === 0) lines.push(`La fecha (${esc(fmtDate(g.fecha))}) ya pasó.`);
       else lines.push(`Quedan ${p.meses} mes(es): necesitás apartar <strong>${money(p.porMes, g.moneda)} por mes</strong>.`);
       if (ritmo !== null) {
         lines.push(ritmo > 0
@@ -88,7 +88,7 @@ export function renderMetas() {
           <span class="meta-badge insight ${cls}">${ico} ${label}</span>
           <button type="button" class="reset-btn meta-del" data-id="${esc(g.id)}" title="Eliminar meta">✕</button>
         </div>
-        <div class="meta-amounts"><strong>${money(p.actual, g.moneda)}</strong> de ${money(p.objetivo, g.moneda)}${g.fecha ? ` · para el ${esc(g.fecha)}` : ''}</div>
+        <div class="meta-amounts"><strong>${money(p.actual, g.moneda)}</strong> de ${money(p.objetivo, g.moneda)}${g.fecha ? ` · para el ${esc(fmtDate(g.fecha))}` : ''}</div>
         <div class="bud-track meta-track"><div class="bud-fill" style="width:${(p.pct * 100).toFixed(1)}%;background:rgb(var(--c-${p.estado === 'atrasada' || p.estado === 'vencida' ? 'gold' : 'pos'}))"></div></div>
         <div class="meta-pct">${Math.round(p.pct * 100)}%</div>
         <div class="bud-note">${lines.join(' ')} ${source}</div>

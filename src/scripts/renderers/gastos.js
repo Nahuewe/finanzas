@@ -1,8 +1,9 @@
 import { FILTERED, METRICS, C, COLORS, CAT_SEARCH, OPEN_CATS } from '../state.js';
-import { fmt, fmtFull, slug, esc, groupByMon, sortedEntries, mkChart, chartOpts, monthLabel } from '../helpers.js';
+import { fmt, fmtFull, slug, esc, groupByMon, sortedEntries, mkChart, chartOpts, monthLabel, fmtDate, fmtMonth } from '../helpers.js';
 import { groupConcepts, subscriptionChanges } from '../metrics.js';
 import { matcher } from '../config.js';
 import { INFL } from '../externalData.js';
+import { renderCatDetail, initCatDetailListeners } from './categoriaDetalle.js';
 
 export function renderGastos() {
   const g = FILTERED.gastos;
@@ -29,12 +30,13 @@ export function renderGastos() {
     options: chartOpts()
   });
 
-  renderMomStrip(g, months);
+  renderMomStrip(g, METRICS.fullGMonths);
   renderCatAccordion(g, bycat, tG, months);
   renderSubsList(g);
   renderTopGastosList(g);
   renderRecurrentes(g);
   renderSubAlerts(g);
+  renderCatDetail();
 }
 
 function renderMomStrip(g, months) {
@@ -55,7 +57,7 @@ function renderMomStrip(g, months) {
     el.innerHTML = '<div class="mom-empty">Sin cambios significativos entre meses.</div>';
     return;
   }
-  el.innerHTML = `<div style="width:100%;font-family:var(--font-mono);font-size:.7rem;color:var(--color-ink-faint);margin-bottom:8px">${prevM} → ${curM}</div>` +
+  el.innerHTML = `<div style="width:100%;font-family:var(--font-mono);font-size:.7rem;color:var(--color-ink-faint);margin-bottom:8px">${fmtMonth(prevM)} → ${fmtMonth(curM)}</div>` +
     deltas.map((d) => {
       const up = d.delta > 0;
       return `<div class="mom-chip ${up ? 'up' : 'down'}"><span class="arrow">${up ? '▲' : '▼'}</span><span class="cat">${esc(d.cat)}</span><span class="delta">${up ? '+' : ''}${fmt(d.delta)}</span></div>`;
@@ -98,6 +100,7 @@ export function renderCatAccordion(g, bycat, tG, months) {
 }
 
 export function initGastosListeners() {
+  initCatDetailListeners();
   document.getElementById('gasAccordion')?.addEventListener('click', (e) => {
     const head = e.target.closest('.acc-head');
     if (head) toggleAccordion(head.parentElement.dataset.cat);
@@ -145,7 +148,7 @@ function fillAccordionBody(cat, g, months) {
       <div class="acc-stat">Transacciones<strong>${items.length}</strong></div>
       <div class="acc-stat">Promedio<strong>${fmtFull(avg)}</strong></div>
       <div class="acc-stat">Mayor gasto<strong>${maxItem ? fmtFull(maxItem.monto) : '—'}</strong></div>
-      <div class="acc-stat">Fecha<strong>${maxItem ? maxItem.fecha : '—'}</strong></div>
+      <div class="acc-stat">Fecha<strong>${maxItem ? fmtDate(maxItem.fecha) : '—'}</strong></div>
     </div>
     <div class="acc-spark-wrap"><canvas id="${sparkId}"></canvas></div>
     <div class="acc-sub-title">Top conceptos</div>
@@ -181,7 +184,7 @@ function renderSubsList(g) {
 function renderTopGastosList(g) {
   const top = [...g].sort((a, b) => b.monto - a.monto).slice(0, 10);
   document.getElementById('gasTopList').innerHTML = top.length
-    ? top.map((r) => `<div class="receipt-row"><div class="receipt-date">${r.fecha?.slice(5)}</div><div class="receipt-name">${esc(r.comentario || r.cat)}</div><div class="receipt-meta">${esc(r.cat)}</div><div class="receipt-amt">${fmtFull(r.monto)}</div></div>`).join('')
+    ? top.map((r) => `<div class="receipt-row"><div class="receipt-date">${fmtDate(r.fecha)}</div><div class="receipt-name">${esc(r.comentario || r.cat)}</div><div class="receipt-meta">${esc(r.cat)}</div><div class="receipt-amt">${fmtFull(r.monto)}</div></div>`).join('')
     : '<div class="empty-state">Sin datos.</div>';
 }
 
@@ -236,7 +239,7 @@ function renderSubAlerts(g) {
     const cls = bad ? 'i-warn' : same ? 'i-info' : 'i-tip';
     const ico = bad ? '📈' : same ? '➖' : '✅';
     const detail = same
-      ? `Se mantuvo en ${fmtFull(c.lastAmt)} (${c.prev} → ${c.last})`
+      ? `Se mantuvo en ${fmtFull(c.lastAmt)} (${fmtMonth(c.prev)} → ${fmtMonth(c.last)})`
       : `${fmtFull(c.prevAmt)} → ${fmtFull(c.lastAmt)} (${c.pct >= 0 ? '+' : ''}${c.pct.toFixed(1)}%)${noInfl ? '' : ` vs inflación ${c.infl.toFixed(1)}%`}`;
     const verdict = bad ? `Subió ${c.excess.toFixed(1)} pts por encima de la inflación. ` : !same && !noInfl && c.excess < -3 ? 'Perdió valor real frente a la inflación. ' : '';
     return `<div class="insight ${cls}"><div class="ico">${ico}</div><div class="body"><strong>${esc(c.name)}</strong>${detail}. ${verdict}Costo anual: ${fmt(c.yearly)}.</div></div>`;

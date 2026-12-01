@@ -1,5 +1,5 @@
 import { RAW } from '../state.js';
-import { fmtFull, esc } from '../helpers.js';
+import { fmtFull, esc, fmtDate } from '../helpers.js';
 import { allAccounts, accountCurrency, loadSaldos, saveSaldos, flowAfter, estimatedBalance, countedBalance } from '../accounts.js';
 import { FX, CASAS } from '../externalData.js';
 import { renderPatrimonio } from './patrimonio.js';
@@ -77,7 +77,7 @@ function buildCuentasUI() {
           <span class="cuenta-detail-chip pos">Ingresos ${fmtFull(ingresosPorCuenta[cuenta] || 0)}</span>
           ${transfEntra[cuenta] ? `<span class="cuenta-detail-chip transfer">↘ Recibido ${fmtFull(transfEntra[cuenta])}</span>` : ''}
           ${transfSale[cuenta] ? `<span class="cuenta-detail-chip transfer">↗ Transferido ${fmtFull(transfSale[cuenta])}</span>` : ''}
-          ${corte ? `<span class="cuenta-corte-chip">Corte: ${esc(corte)}</span>` : ''}
+          ${corte ? `<span class="cuenta-corte-chip">Corte: ${esc(fmtDate(corte))}</span>` : ''}
           ${entry ? `<button type="button" class="cuenta-toggle ${noSumar ? 'on' : ''}" data-cuenta="${esc(cuenta)}" title="Si está activado, el saldo que escribiste no se suma al total; solo suman los movimientos que cargues después.">${noSumar ? '🚫 Mi saldo no suma al total' : '✓ Mi saldo suma al total'}</button>` : ''}
         </div>
       </div>`;

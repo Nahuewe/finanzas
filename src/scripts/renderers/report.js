@@ -1,5 +1,5 @@
 import { FILTERED, METRICS } from '../state.js';
-import { fmt, fmtFull, esc, sortedEntries } from '../helpers.js';
+import { fmt, fmtFull, esc, sortedEntries, fmtDate, fmtStamp } from '../helpers.js';
 import { subscriptionChanges } from '../metrics.js';
 import { INFL, inflBetween } from '../externalData.js';
 import { effectiveBudgets, loadBudgets } from '../budget.js';
@@ -33,7 +33,7 @@ const head = (kicker, title, sub) => `
     <header class="rp-head">
       <div class="rp-kicker">${kicker}</div>
       <h1>${title}</h1>
-      <div class="rp-sub">Generado el ${new Date().toLocaleDateString('es-AR')} · ${sub}</div>
+      <div class="rp-sub">Generado el ${fmtStamp()} · ${sub}</div>
     </header>`;
 const foot = '<footer class="rp-foot">Mis Finanzas · informe generado localmente en tu navegador</footer>';
 
@@ -93,7 +93,7 @@ function buildMonthly(ym) {
     <section class="rp-two">
       <div>
         <h2>Mayores gastos</h2>
-        ${top.length ? top.map((r) => `<div class="rp-row"><span>${esc(r.fecha.slice(5))} · ${esc(r.comentario || r.cat)}</span><strong>${fmt(r.monto)}</strong></div>`).join('') : '<p class="rp-empty">Sin gastos.</p>'}
+        ${top.length ? top.map((r) => `<div class="rp-row"><span>${esc(fmtDate(r.fecha))} · ${esc(r.comentario || r.cat)}</span><strong>${fmt(r.monto)}</strong></div>`).join('') : '<p class="rp-empty">Sin gastos.</p>'}
       </div>
       <div>
         <h2>Presupuesto</h2>
@@ -166,7 +166,7 @@ function buildAnnual(year) {
 
     <section>
       <h2>Los 10 gastos más grandes</h2>
-      ${top.length ? top.map((r) => `<div class="rp-row"><span>${esc(r.fecha)} · ${esc(r.comentario || r.cat)}</span><strong>${fmt(r.monto)}</strong></div>`).join('') : '<p class="rp-empty">Sin gastos.</p>'}
+      ${top.length ? top.map((r) => `<div class="rp-row"><span>${esc(fmtDate(r.fecha))} · ${esc(r.comentario || r.cat)}</span><strong>${fmt(r.monto)}</strong></div>`).join('') : '<p class="rp-empty">Sin gastos.</p>'}
     </section>
 
     ${foot}`;
@@ -177,7 +177,8 @@ function refresh() {
   const sel = document.getElementById('reportMonth');
   const months = METRICS.months;
   const opts = type === 'anual' ? [...new Set(months.map((m) => m.slice(0, 4)))].reverse() : [...months].reverse();
-  const cur = opts.includes(sel.value) ? sel.value : opts[0];
+  const fallback = type === 'mensual' ? METRICS.fullMonths.at(-1) || opts[0] : opts[0];
+  const cur = opts.includes(sel.value) ? sel.value : fallback;
   sel.innerHTML = opts.map((o) => `<option value="${o}" ${o === cur ? 'selected' : ''}>${type === 'anual' ? o : mesLargo(o)}</option>`).join('');
   document.getElementById('reportBody').innerHTML = type === 'anual' ? buildAnnual(cur) : buildMonthly(cur);
 }

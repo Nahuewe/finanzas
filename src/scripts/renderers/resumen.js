@@ -1,3 +1,4 @@
+import { renderFocus, renderOwnMoney } from './foco.js';
 import { FILTERED, METRICS, C, COLORS, A } from '../state.js';
 import { fmt, fmtFull, sortedEntries, mkChart, chartOpts, monthLabel, legendStyle, tooltipARS } from '../helpers.js';
 
@@ -42,6 +43,8 @@ export function renderResumen() {
     options: { responsive: true, cutout: '62%', plugins: { legend: { position: 'bottom', labels: legendStyle.labels }, tooltip: tooltipARS } }
   });
 
+  renderFocus();
+  renderOwnMoney();
   renderHeatmap(months, monG, monI);
   renderAcumuladoMes(g);
 }

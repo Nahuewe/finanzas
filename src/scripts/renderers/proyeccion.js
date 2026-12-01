@@ -1,5 +1,5 @@
 import { FILTERED, METRICS, C, A } from '../state.js';
-import { fmt, fmtFull, mkChart, axY, chartOpts } from '../helpers.js';
+import { fmt, fmtFull, mkChart, axY, chartOpts, fmtMonth } from '../helpers.js';
 import { store } from '../storage.js';
 import { detectFixed } from '../metrics.js';
 import { projectScenarios } from '../projection.js';
@@ -15,11 +15,11 @@ function expectedInflation() {
   if (manual !== null && manual !== '') return { value: +manual || 0, source: 'manual' };
   const ks = Object.keys(INFL.data).sort().slice(-3);
   if (!ks.length) return { value: 0, source: 'sin datos' };
-  return { value: ks.reduce((a, k) => a + INFL.data[k], 0) / ks.length, source: `promedio INDEC ${ks[0]} a ${ks.at(-1)}` };
+  return { value: ks.reduce((a, k) => a + INFL.data[k], 0) / ks.length, source: `promedio INDEC ${fmtMonth(ks[0])} a ${fmtMonth(ks.at(-1))}` };
 }
 
 export function renderProyeccion() {
-  const { months, monG, monI } = METRICS;
+  const { fullMonths: months, monG, monI } = METRICS;
   const kpiEl = document.getElementById('kpiProyeccion');
   const tablaEl = document.getElementById('proyeccionTabla');
 

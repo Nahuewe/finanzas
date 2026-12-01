@@ -3,7 +3,7 @@ import { buildFilterOptions, applyFilters, refreshExclusions } from './filters.j
 import { buildData, mergeColmap, DEFAULT_COLMAP, COLMAP_LABELS } from './parse.js';
 import { store } from './storage.js';
 import { saveSnapshot, forgetSnapshots, SESSION } from './persist.js';
-import { esc } from './helpers.js';
+import { esc, fmtStamp } from './helpers.js';
 
 export function showLoading(v) {
   document.getElementById('loadingOverlay').classList.toggle('show', v);
@@ -63,7 +63,7 @@ export function renderSavedBox() {
   const n = cur.raw.gastos.length + cur.raw.ingresos.length;
   box.innerHTML = `
     <div class="saved-file">
-      <div class="saved-file-info">📄 <strong>${esc(cur.name)}</strong><span>guardado el ${new Date(cur.savedAt).toLocaleDateString('es-AR')} · ${n} movimientos</span></div>
+      <div class="saved-file-info">📄 <strong>${esc(cur.name)}</strong><span>guardado el ${fmtStamp(cur.savedAt)} · ${n} movimientos</span></div>
       <div class="saved-file-actions">
         <button class="header-btn" id="savedContinue">↩ Continuar con este archivo</button>
         <button class="reset-btn" id="savedForget">Olvidar</button>

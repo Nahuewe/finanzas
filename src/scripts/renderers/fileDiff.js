@@ -1,8 +1,7 @@
-import { esc, fmt, fmtFull } from '../helpers.js';
+import { esc, fmt, fmtFull, fmtDate, fmtStamp } from '../helpers.js';
 import { SESSION } from '../persist.js';
 import { diffData } from '../diff.js';
 
-const day = (t) => new Date(t).toLocaleDateString('es-AR');
 
 /** Tarjeta del Resumen: qué cambió entre la carga anterior del Excel y la actual. */
 export function renderFileDiff() {
@@ -11,7 +10,7 @@ export function renderFileDiff() {
   const { current, previous } = SESSION;
   if (!current) { el.innerHTML = ''; return; }
 
-  const fileLine = `📄 <strong>${esc(current.name)}</strong> · guardado en este navegador el ${day(current.savedAt)}`;
+  const fileLine = `📄 <strong>${esc(current.name)}</strong> · guardado en este navegador el ${fmtStamp(current.savedAt)}`;
   if (!previous) {
     el.innerHTML = `<div class="card card-mb"><div class="bud-note" style="margin:0">${fileLine}. La próxima vez que subas un archivo vas a ver acá qué cambió.</div></div>`;
     return;
@@ -36,7 +35,7 @@ export function renderFileDiff() {
   el.innerHTML = `
     <div class="card card-mb">
       <h3>Novedades desde tu carga anterior</h3>
-      <div class="bud-note">${fileLine}. Comparado con <strong>${esc(previous.name)}</strong> (${day(previous.savedAt)}).</div>
+      <div class="bud-note">${fileLine}. Comparado con <strong>${esc(previous.name)}</strong> (${fmtStamp(previous.savedAt)}).</div>
       <div class="cuenta-detail" style="margin-bottom:8px">
         ${chip('Gastos nuevos', d.added.gastos, d.totals.gastos.added, 'neg')}
         ${chip('Ingresos nuevos', d.added.ingresos, d.totals.ingresos.added, 'pos')}
@@ -47,8 +46,8 @@ export function renderFileDiff() {
       <details>
         <summary class="bud-note" style="cursor:pointer;margin:0">Ver los ${rows.length} movimientos nuevos${gone.length ? ` y los ${gone.length} que ya no están` : ''}</summary>
         <div class="receipt-list" style="max-height:340px;overflow-y:auto;margin-top:8px">
-          ${rows.slice(0, 200).map((r) => `<div class="receipt-row"><span class="receipt-date">${esc((r.fecha || '').slice(5))}</span><span class="receipt-name">${esc(r.comentario || r.cat)}</span><span class="receipt-meta">${esc(r.tipo)} · ${esc(r.cat)}</span><span class="receipt-amt" style="color:${r.tipo === 'ingreso' ? 'var(--green)' : r.tipo === 'gasto' ? 'var(--red)' : 'inherit'}">${r.sign}${fmtFull(r.monto)}</span></div>`).join('')}
-          ${gone.slice(0, 100).map((r) => `<div class="receipt-row" style="opacity:.6;text-decoration:line-through"><span class="receipt-date">${esc((r.fecha || '').slice(5))}</span><span class="receipt-name">${esc(r.comentario || r.cat)}</span><span class="receipt-meta">ya no está · ${esc(r.cat)}</span><span class="receipt-amt">${fmtFull(r.monto)}</span></div>`).join('')}
+          ${rows.slice(0, 200).map((r) => `<div class="receipt-row"><span class="receipt-date">${esc(fmtDate(r.fecha))}</span><span class="receipt-name">${esc(r.comentario || r.cat)}</span><span class="receipt-meta">${esc(r.tipo)} · ${esc(r.cat)}</span><span class="receipt-amt" style="color:${r.tipo === 'ingreso' ? 'var(--green)' : r.tipo === 'gasto' ? 'var(--red)' : 'inherit'}">${r.sign}${fmtFull(r.monto)}</span></div>`).join('')}
+          ${gone.slice(0, 100).map((r) => `<div class="receipt-row" style="opacity:.6;text-decoration:line-through"><span class="receipt-date">${esc(fmtDate(r.fecha))}</span><span class="receipt-name">${esc(r.comentario || r.cat)}</span><span class="receipt-meta">ya no está · ${esc(r.cat)}</span><span class="receipt-amt">${fmtFull(r.monto)}</span></div>`).join('')}
         </div>
       </details>
     </div>`;

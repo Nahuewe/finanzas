@@ -1,5 +1,5 @@
 import { RAW, C, COLORS, A } from '../state.js';
-import { fmt, fmtFull, esc, sum, mkChart, axX, axY, legendStyle, monthLabel, chartOpts } from '../helpers.js';
+import { fmt, fmtFull, esc, sum, mkChart, axX, axY, legendStyle, monthLabel, chartOpts, fmtDate, fmtMonth } from '../helpers.js';
 import { allAccounts, accountCurrency, loadSaldos, estimatedBalance, monthEndBalances } from '../accounts.js';
 import { FX, CASAS, fxAt, marketRate, loadFx, inflBetween } from '../externalData.js';
 import { store } from '../storage.js';
@@ -35,7 +35,7 @@ export function renderPatrimonio() {
   const st = document.getElementById('fxStatus');
   if (st) {
     st.textContent = FX.state === 'ok' && FX.last
-      ? `Dólar ${CASAS[FX.casa]}: $${FX.last.venta.toLocaleString('es-AR')} (${FX.last.fecha}) · argentinadatos.com`
+      ? `Dólar ${CASAS[FX.casa]}: $${FX.last.venta.toLocaleString('es-AR')} (${fmtDate(FX.last.fecha)}) · argentinadatos.com`
       : FX.state === 'cargando' ? 'Cargando cotización…' : 'No se pudo consultar la cotización';
   }
 }
@@ -76,8 +76,8 @@ function renderEvolucion() {
     <div class="kpi blue"><div class="label">En dólares</div><div class="value">${rate ? 'USD ' + Math.round(now / rate).toLocaleString('es-AR') : '—'}</div><div class="sub">al ${CASAS[FX.casa]} actual</div></div>
     <div class="kpi ${nominal >= 0 ? 'green' : 'red'}"><div class="label">Variación ${span} meses</div><div class="value">${nominal === null ? '—' : (nominal >= 0 ? '+' : '') + nominal.toFixed(0) + '%'}</div><div class="sub">nominal en pesos</div></div>
     <div class="kpi ${real >= 0 ? 'green' : 'red'}"><div class="label">Variación real</div><div class="value">${real === null ? '—' : (real >= 0 ? '+' : '') + real.toFixed(0) + '%'}</div><div class="sub">descontando inflación ${infl.toFixed(0)}%</div></div>
-    <div class="kpi green"><div class="label">Máximo histórico</div><div class="value">${fmt(best)}</div><div class="sub">${months[total.indexOf(best)]}</div></div>
-    <div class="kpi yellow"><div class="label">Mínimo</div><div class="value">${fmt(worst)}</div><div class="sub">${months[total.indexOf(worst)]}</div></div>`;
+    <div class="kpi green"><div class="label">Máximo histórico</div><div class="value">${fmt(best)}</div><div class="sub">${fmtMonth(months[total.indexOf(best)])}</div></div>
+    <div class="kpi yellow"><div class="label">Mínimo</div><div class="value">${fmt(worst)}</div><div class="sub">${fmtMonth(months[total.indexOf(worst)])}</div></div>`;
 
   mkChart('chartPatrimonio', {
     type: 'bar',
@@ -182,7 +182,7 @@ function renderDolares() {
     ? `<div class="receipt-list">${last.map((b) => {
         const p = b.ars / b.usd;
         const diff = rate ? (rate / p - 1) * 100 : null;
-        return `<div class="receipt-row"><span class="receipt-date">${esc(b.fecha.slice(2))}</span><span class="receipt-name">USD ${Math.round(b.usd).toLocaleString('es-AR')} a ${fmtFull(p)}</span><span class="receipt-meta" style="color:${diff >= 0 ? 'var(--green)' : 'var(--red)'}">${diff === null ? '' : (diff >= 0 ? '+' : '') + diff.toFixed(0) + '% vs hoy'}</span><span class="receipt-amt">${fmt(b.ars)}</span></div>`;
+        return `<div class="receipt-row"><span class="receipt-date">${esc(fmtDate(b.fecha))}</span><span class="receipt-name">USD ${Math.round(b.usd).toLocaleString('es-AR')} a ${fmtFull(p)}</span><span class="receipt-meta" style="color:${diff >= 0 ? 'var(--green)' : 'var(--red)'}">${diff === null ? '' : (diff >= 0 ? '+' : '') + diff.toFixed(0) + '% vs hoy'}</span><span class="receipt-amt">${fmt(b.ars)}</span></div>`;
       }).join('')}</div>`
     : '<div class="empty-state">Sin compras de dólares (transferencias ARS → USD).</div>';
 }
@@ -212,7 +212,7 @@ function renderAudit() {
     : '';
   el.innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Fecha</th><th>Operación</th><th class="r">USD</th><th class="r">ARS</th><th class="r">Implícita</th><th class="r">Mercado</th><th class="r">Dif.</th></tr></thead><tbody>${rows.map((r) => {
     const bad = r.dif !== null && Math.abs(r.dif) > 10;
-    return `<tr><td class="muted">${esc(r.fecha)}</td><td>${esc(r.nombre).slice(0, 70)}</td><td class="r">${r.usd.toLocaleString('es-AR', { maximumFractionDigits: 2 })}</td><td class="r">${fmtFull(r.ars)}</td><td class="r">${fmtFull(r.imp)}</td><td class="r muted" style="white-space:nowrap">${r.mkt ? `${fmtFull(r.mkt)} ${esc(CASAS[r.casa])}` : '—'}</td><td class="r ${bad ? 'neg' : 'pos'}">${r.dif === null ? '—' : (r.dif >= 0 ? '+' : '') + r.dif.toFixed(0) + '%'}</td></tr>`;
+    return `<tr><td class="muted">${esc(fmtDate(r.fecha))}</td><td>${esc(r.nombre).slice(0, 70)}</td><td class="r">${r.usd.toLocaleString('es-AR', { maximumFractionDigits: 2 })}</td><td class="r">${fmtFull(r.ars)}</td><td class="r">${fmtFull(r.imp)}</td><td class="r muted" style="white-space:nowrap">${r.mkt ? `${fmtFull(r.mkt)} ${esc(CASAS[r.casa])}` : '—'}</td><td class="r ${bad ? 'neg' : 'pos'}">${r.dif === null ? '—' : (r.dif >= 0 ? '+' : '') + r.dif.toFixed(0) + '%'}</td></tr>`;
   }).join('')}</tbody></table>` : '<div class="empty-state">Sin operaciones en dólares.</div>';
 }
 

@@ -96,6 +96,8 @@ import Layout from '../layouts/Layout.astro';
     <div class="page active" id="page-resumen">
       <div id="fileDiff"></div>
       <div class="kpi-grid" id="kpiResumen"></div>
+      <div class="sec-title" id="focoTitle"></div>
+      <div class="kpi-grid" id="kpiFoco"></div>
       <div class="card card-mb">
         <h3>Ingresos vs Gastos</h3>
         <canvas id="chartResumen"></canvas>
@@ -113,6 +115,11 @@ import Layout from '../layouts/Layout.astro';
           <h3>Composición Gastos</h3>
           <canvas id="chartGasDonut"></canvas>
         </div>
+      </div>
+      <div class="card card-mb">
+        <h3>Tu plata, sin préstamos ni reintegros</h3>
+        <div class="bud-note" id="ownNote"></div>
+        <canvas id="chartOwn"></canvas>
       </div>
       <div class="card card-mb">
         <h3>Heatmap Flujo Mensual</h3>
@@ -144,6 +151,13 @@ import Layout from '../layouts/Layout.astro';
           <input class="search-input" id="gasCatSearch" type="text" placeholder="Buscar categoría…" />
         </div>
         <div class="acc" id="gasAccordion"></div>
+      </div>
+
+      <div class="card card-mb">
+        <h3>Detalle de una categoría mes a mes</h3>
+        <div class="bud-toolbar"><label class="cuenta-field-label" for="catDetailSel">Categoría</label><select class="filter-select" id="catDetailSel"></select></div>
+        <div class="bud-note" id="catDetailNote"></div>
+        <canvas id="chartCatDetail"></canvas>
       </div>
 
       <div class="grid-2">
@@ -191,6 +205,11 @@ import Layout from '../layouts/Layout.astro';
       <div class="card card-mb">
         <h3>Flujo Neto Mensual</h3>
         <canvas id="chartFlujo"></canvas>
+      </div>
+      <div class="card card-mb">
+        <h3>Préstamos que hiciste</h3>
+        <div class="bud-note" id="loanNote"></div>
+        <div id="loanList" class="metas-list"></div>
       </div>
       <div class="card">
         <h3>Tabla Completa</h3>

@@ -1,5 +1,5 @@
 import { FILTERED, METRICS, COLORS, C } from '../state.js';
-import { fmt, fmtFull, esc, sum, groupBy, mkChart, legendStyle } from '../helpers.js';
+import { fmt, fmtFull, esc, sum, groupBy, mkChart, legendStyle, fmtMonth } from '../helpers.js';
 import { detectFixed } from '../metrics.js';
 import { allAccounts, accountCurrency, loadSaldos, countedBalance } from '../accounts.js';
 import { FX, INFL } from '../externalData.js';
@@ -36,7 +36,7 @@ export function renderPresupuesto() {
 
   const { cur, months, daysInMonth, elapsed } = info;
   const sel = document.getElementById('budMonth');
-  sel.innerHTML = [...months].reverse().map((m) => `<option value="${m}" ${m === cur ? 'selected' : ''}>${m}</option>`).join('');
+  sel.innerHTML = [...months].reverse().map((m) => `<option value="${m}" ${m === cur ? 'selected' : ''}>${fmtMonth(m)}</option>`).join('');
 
   // topes vigentes para el mes elegido (indexados por inflación si el ajuste automático está activo)
   const meta = loadBudgetMeta();
@@ -48,14 +48,14 @@ export function renderPresupuesto() {
   if (noteEl) {
     noteEl.textContent = !meta.auto ? ''
       : INFL.state !== 'ok' ? 'Sin datos de inflación: los topes se muestran sin ajustar.'
-      : factor === 1 ? `Mes base de los topes: ${meta.base}.`
-      : `Topes en pesos de ${meta.base}, ajustados ${factor > 1 ? '+' : ''}${((factor - 1) * 100).toFixed(1)}% por inflación para ${cur}.`;
+      : factor === 1 ? `Mes base de los topes: ${fmtMonth(meta.base)}.`
+      : `Topes en pesos de ${fmtMonth(meta.base)}, ajustados ${factor > 1 ? '+' : ''}${((factor - 1) * 100).toFixed(1)}% por inflación para ${fmtMonth(cur)}.`;
   }
 
   const inMonth = g.filter((r) => r.fecha.startsWith(cur));
   const spent = groupBy(inMonth, 'cat');
   const cats = [...new Set([...Object.keys(spent), ...Object.keys(budgets)])].sort((a, b) => (spent[b] || 0) - (spent[a] || 0));
-  const pace = elapsed < daysInMonth ? daysInMonth / elapsed : 1;
+  const pace = elapsed < daysInMonth && elapsed >= 7 ? daysInMonth / elapsed : 1; // con menos de una semana el ritmo no es representativo
 
   let totB = 0, totS = 0, over = 0, near = 0;
   const rows = cats.map((c) => {
@@ -78,7 +78,7 @@ export function renderPresupuesto() {
   }).join('');
 
   kpi.innerHTML = `
-    <div class="kpi purple"><div class="label">Mes analizado</div><div class="value">${cur}</div><div class="sub">día ${elapsed} de ${daysInMonth}</div></div>
+    <div class="kpi purple"><div class="label">Mes analizado</div><div class="value">${fmtMonth(cur)}</div><div class="sub">día ${elapsed} de ${daysInMonth}</div></div>
     <div class="kpi blue"><div class="label">Presupuesto total</div><div class="value">${totB ? fmt(totB) : '-'}</div><div class="sub">${Object.keys(budgets).length} categorías</div></div>
     <div class="kpi yellow"><div class="label">Gastado (c/ tope)</div><div class="value">${fmt(totS)}</div><div class="sub">${totB ? Math.round(totS / totB * 100) + '% del tope' : 'definí topes'}</div></div>
     <div class="kpi ${totB - totS >= 0 ? 'green' : 'red'}"><div class="label">Disponible</div><div class="value">${totB ? fmt(totB - totS) : '-'}</div><div class="sub">restante del mes</div></div>

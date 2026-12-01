@@ -4,7 +4,7 @@ import {
 } from './state.js';
 import { buildMetrics } from './metrics.js';
 import { matcher } from './config.js';
-import { esc } from './helpers.js';
+import { esc, fmtDate, fmtMonth } from './helpers.js';
 import { store } from './storage.js';
 import { FX, marketRate } from './externalData.js';
 import { renderAll } from './renderers/index.js';
@@ -88,11 +88,13 @@ export function applyFilters() {
   }
 
   setFiltered({ gastos: gasto, ingresos: ingreso });
-  setMetrics(buildMetrics(gasto, ingreso));
+  let dataEnd = [...RAW.gastos, ...RAW.ingresos].reduce((a, r) => (r.fecha > a ? r.fecha : a), '');
+  if (FILTERS.to && FILTERS.to < dataEnd) dataEnd = FILTERS.to;
+  setMetrics(buildMetrics(gasto, ingreso, dataEnd));
 
   const all = [...gasto, ...ingreso].map((r) => r.fecha).filter(Boolean).sort();
   document.getElementById('dateRangeLabel').textContent =
-    all.length ? `${all[0]} → ${all[all.length - 1]}` : 'sin resultados';
+    all.length ? `${fmtDate(all[0])} → ${fmtDate(all[all.length - 1])}` : 'sin resultados';
 
   const n = activeFilterCount();
   const tog = document.getElementById('filtersToggle');
@@ -158,5 +160,5 @@ export function buildMonthOptions() {
   if (FILTERS.year !== 'all') months = months.filter((m) => m.startsWith(FILTERS.year));
   const sel = document.getElementById('filterMonth');
   sel.innerHTML = '<option value="all">Todos</option>';
-  months.forEach((m) => sel.insertAdjacentHTML('beforeend', `<option value="${m}">${m}</option>`));
+  months.forEach((m) => sel.insertAdjacentHTML('beforeend', `<option value="${m}">${fmtMonth(m)}</option>`));
 }

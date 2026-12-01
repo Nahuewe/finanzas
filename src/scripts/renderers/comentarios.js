@@ -1,5 +1,5 @@
 import { RAW, EXCLUDED_ACCOUNTS } from '../state.js';
-import { fmtFull, sortedEntries, esc, escRegExp } from '../helpers.js';
+import { fmtFull, sortedEntries, esc, escRegExp, fmtDate } from '../helpers.js';
 
 let COM_SEARCH = '';
 let COM_TYPE = 'gastos';
@@ -60,7 +60,7 @@ function buildComentariosUI() {
       const isOpen = OPEN_COMS.has(comKey);
       const txRows = [...info.txs].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).map((tx) => `
         <div class="com-tx-row">
-          <div class="com-tx-date">${esc(tx.fecha || '—')}</div>
+          <div class="com-tx-date">${esc(fmtDate(tx.fecha) || '—')}</div>
           <div class="com-tx-comment">${esc(tx.comentario || '—')}</div>
           <div class="com-tx-amt">${fmtFull(tx.monto)}</div>
         </div>`).join('');
@@ -70,6 +70,7 @@ function buildComentariosUI() {
         <div class="com-row ${clickable ? 'com-row-clickable' : ''} ${isOpen ? 'open' : ''}" ${clickable ? `data-key="${esc(comKey)}"` : ''}>
           <div class="com-row-head">
             <div class="com-text">${highlight(com, search && com.toLowerCase().includes(search) ? COM_SEARCH : '')}</div>
+            ${clickable ? '' : `<div class="com-date">${esc(fmtDate(info.txs[0].fecha) || '—')}</div>`}
             <div class="com-meta">${info.count}x</div>
             <div class="com-amt">${fmtFull(total)}</div>
             ${clickable ? '<div class="com-row-chevron">▸</div>' : ''}

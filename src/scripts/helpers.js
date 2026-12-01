@@ -80,3 +80,17 @@ export function chartOpts({ legend = false, tooltip = tooltipARS, x = axX, y = a
     scales: { x, y, ...(extra.scales || {}) },
   };
 }
+
+// ── fechas para mostrar (por dentro siguen en YYYY-MM-DD, que ordena y compara bien) ──
+/** "2026-10-07" → "07/10/2026" */
+export const fmtDate = (v) => {
+  const m = String(v ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v ?? '');
+};
+/** "2026-10" → "10/2026" */
+export const fmtMonth = (v) => {
+  const m = String(v ?? '').match(/^(\d{4})-(\d{2})$/);
+  return m ? `${m[2]}/${m[1]}` : String(v ?? '');
+};
+/** Marca de tiempo (o ahora) → "07/10/2026" */
+export const fmtStamp = (t = Date.now()) => new Date(t).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });

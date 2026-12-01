@@ -1,9 +1,10 @@
 import { groupBy, groupByMon, sum, esc } from './helpers.js';
 import { matcher } from './config.js';
 import { inflBetween } from './externalData.js';
+import { isPartialMonth } from './insights.js';
 
 /** Todos los agregados que usan los renderers, calculados una sola vez por cambio de filtros. */
-export function buildMetrics(g, i) {
+export function buildMetrics(g, i, dataEnd = '') {
   const monG = groupByMon(g);
   const monI = groupByMon(i);
   const months = [...new Set([...Object.keys(monG), ...Object.keys(monI)])].sort();
@@ -17,8 +18,14 @@ export function buildMetrics(g, i) {
     }
     if (r.fecha) byDateG[r.fecha] = (byDateG[r.fecha] || 0) + r.monto;
   });
+  // el mes donde terminan los datos no se compara contra meses enteros
+  const partialMonth = months.length > 1 && isPartialMonth(months.at(-1), dataEnd) ? months.at(-1) : null;
+  const complete = (list) => list.filter((m) => m !== partialMonth);
   return {
     monG, monI, months,
+    partialMonth,
+    fullMonths: complete(months),
+    fullGMonths: complete(Object.keys(monG).sort()),
     gMonths: Object.keys(monG).sort(),
     iMonths: Object.keys(monI).sort(),
     tG: sum(g), tI: sum(i),

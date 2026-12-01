@@ -1,5 +1,5 @@
 import { FILTERED, RAW, METRICS, EXCLUDED_ACCOUNTS, C, COLORS, A } from '../state.js';
-import { fmt, fmtFull, esc, sum, avg, sortedEntries, mkChart, axX, axY, legendStyle, chartOpts, monthLabel } from '../helpers.js';
+import { fmt, fmtFull, esc, sum, avg, sortedEntries, mkChart, axX, axY, legendStyle, chartOpts, monthLabel, fmtDate, fmtMonth } from '../helpers.js';
 import { store } from '../storage.js';
 import { matcher } from '../config.js';
 import { INFL, inflOf, lastInflation } from '../externalData.js';
@@ -41,12 +41,15 @@ export function renderAnalisis() {
   const stEl = document.getElementById('inflStatus');
   if (stEl) {
     const last = lastInflation();
-    stEl.textContent = INFL.state === 'ok' && last ? `INDEC (argentinadatos.com) · último dato ${last.ym}: ${last.valor}%`
+    stEl.textContent = INFL.state === 'ok' && last ? `INDEC (argentinadatos.com) · último dato ${fmtMonth(last.ym)}: ${last.valor}%`
       : INFL.state === 'cargando' ? 'Cargando inflación…' : 'No se pudo consultar la API; usando el valor manual';
   }
-  const half = Math.max(1, Math.floor(months.length / 2));
-  const nomChange = (avg(months.slice(-half).map((m) => monG[m] || 0)) / (avg(months.slice(0, half).map((m) => monG[m] || 0)) || 1) - 1) * 100;
-  const realChange = (avg(realG.slice(-half)) / (avg(realG.slice(0, half)) || 1) - 1) * 100;
+  const nFull = METRICS.fullMonths.length;
+  const half = Math.max(1, Math.floor(nFull / 2));
+  const nomFull = METRICS.fullMonths.map((m) => monG[m] || 0);
+  const realFull = realG.slice(0, nFull); // el mes incompleto, si lo hay, es siempre el último
+  const nomChange = (avg(nomFull.slice(-half)) / (avg(nomFull.slice(0, half)) || 1) - 1) * 100;
+  const realChange = (avg(realFull.slice(-half)) / (avg(realFull.slice(0, half)) || 1) - 1) * 100;
 
   kpi.innerHTML = `
     <div class="kpi purple"><div class="label">Ahorro (contable)</div><div class="value">${Math.round(rawRate)}%</div><div class="sub">ingresos − gastos</div></div>
@@ -136,8 +139,8 @@ export function renderAnalisis() {
   const outliers = g.filter((r) => { const a = refOf(r); return a.length >= 8 && r.monto > med(a) * 4 && r.monto > mean * 0.08; })
     .sort((a, b) => b.monto - a.monto).slice(0, 8);
   document.getElementById('anomaliasBox').innerHTML = `
-    ${hotMonths.length ? hotMonths.map((m) => `<div class="insight i-warn"><div class="ico">📈</div><div class="body"><strong>${m}: gasto inusualmente alto</strong>${fmtFull(monG[m])} · ${(monG[m] / mean).toFixed(1)}× tu promedio mensual (${fmt(mean)}).</div></div>`).join('') : '<div class="insight i-tip"><div class="ico">✅</div><div class="body"><strong>Sin meses atípicos</strong>Tus gastos mensuales son consistentes.</div></div>'}
-    ${outliers.length ? `<div class="receipt-list" style="margin-top:10px">${outliers.map((r) => `<div class="receipt-row"><span class="receipt-date">${r.fecha.slice(2)}</span><span class="receipt-name">${esc(r.comentario || r.cat)}</span><span class="receipt-meta">${esc(r.cat)} · ${(r.monto / med(refOf(r))).toFixed(0)}× lo habitual</span><span class="receipt-amt">${fmt(r.monto)}</span></div>`).join('')}</div>` : ''}`;
+    ${hotMonths.length ? hotMonths.map((m) => `<div class="insight i-warn"><div class="ico">📈</div><div class="body"><strong>${fmtMonth(m)}: gasto inusualmente alto</strong>${fmtFull(monG[m])} · ${(monG[m] / mean).toFixed(1)}× tu promedio mensual (${fmt(mean)}).</div></div>`).join('') : '<div class="insight i-tip"><div class="ico">✅</div><div class="body"><strong>Sin meses atípicos</strong>Tus gastos mensuales son consistentes.</div></div>'}
+    ${outliers.length ? `<div class="receipt-list" style="margin-top:10px">${outliers.map((r) => `<div class="receipt-row"><span class="receipt-date">${fmtDate(r.fecha)}</span><span class="receipt-name">${esc(r.comentario || r.cat)}</span><span class="receipt-meta">${esc(r.cat)} · ${(r.monto / med(refOf(r))).toFixed(0)}× lo habitual</span><span class="receipt-amt">${fmt(r.monto)}</span></div>`).join('')}</div>` : ''}`;
 
   // ── Flujo entre cuentas ──
   const dates = [...g, ...i].map((r) => r.fecha).filter(Boolean).sort();
@@ -165,8 +168,8 @@ function csvCell(v) {
 
 export function exportCSV() {
   const rows = [['tipo', 'fecha', 'categoria', 'cuenta', 'monto', 'comentario']];
-  FILTERED.gastos.forEach((r) => rows.push(['gasto', r.fecha, r.cat, r.cuenta, r.monto, r.comentario]));
-  FILTERED.ingresos.forEach((r) => rows.push(['ingreso', r.fecha, r.cat, r.cuenta, r.monto, r.comentario]));
+  FILTERED.gastos.forEach((r) => rows.push(['gasto', fmtDate(r.fecha), r.cat, r.cuenta, r.monto, r.comentario]));
+  FILTERED.ingresos.forEach((r) => rows.push(['ingreso', fmtDate(r.fecha), r.cat, r.cuenta, r.monto, r.comentario]));
   const csv = '﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));

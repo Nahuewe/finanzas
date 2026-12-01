@@ -1,5 +1,5 @@
 import { FILTERED, METRICS, C, COLORS, DAY_NAMES, A } from '../state.js';
-import { fmt, fmtFull, esc, mkChart, axX, axY, tooltipARS, legendStyle, chartOpts, monthLabel, sortedEntries } from '../helpers.js';
+import { fmt, fmtFull, esc, mkChart, axX, axY, tooltipARS, legendStyle, chartOpts, monthLabel, sortedEntries, fmtDate } from '../helpers.js';
 
 const day = (f) => new Date(f + 'T12:00:00');
 
@@ -24,7 +24,7 @@ export function renderHabitos() {
     <div class="kpi yellow"><div class="label">Gasto diario</div><div class="value">${fmt(total / span)}</div><div class="sub">promedio por día</div></div>
     <div class="kpi purple"><div class="label">Ticket medio</div><div class="value">${fmt(g.length ? total / g.length : 0)}</div><div class="sub">por compra</div></div>
     <div class="kpi blue"><div class="label">Compras por día</div><div class="value">${(g.length / span).toFixed(1)}</div><div class="sub">${g.length} en ${span} días</div></div>
-    <div class="kpi red"><div class="label">Día más caro</div><div class="value">${worst ? fmt(worst[1]) : '-'}</div><div class="sub">${worst ? worst[0] : ''}</div></div>
+    <div class="kpi red"><div class="label">Día más caro</div><div class="value">${worst ? fmt(worst[1]) : '-'}</div><div class="sub">${worst ? fmtDate(worst[0]) : ''}</div></div>
     <div class="kpi orange"><div class="label">Día fuerte</div><div class="value">${g.length ? DAY_NAMES[topDow].slice(0, 3) : '-'}</div><div class="sub">más gasto acumulado</div></div>
     <div class="kpi green"><div class="label">Días sin gasto</div><div class="value">${Math.max(0, span - dates.length)}</div><div class="sub">de ${span}</div></div>`;
 
@@ -83,7 +83,7 @@ export function renderHabitos() {
 }
 
 export function renderResumenExtra() {
-  const { months, monG, monI, byDateG: by, catMonthG, gMonths: ms } = METRICS;
+  const { months, monG, monI, byDateG: by, catMonthG, fullGMonths: ms } = METRICS;
   const labels = months.map(monthLabel);
   let acc = 0;
   const bal = months.map((m) => (acc += (monI[m] || 0) - (monG[m] || 0)));
@@ -119,7 +119,7 @@ export function renderResumenExtra() {
         const cell = document.createElement('div');
         cell.className = 'cal-cell';
         cell.style.background = v ? `rgba(${C.rgb.accent},${a})` : A('accent', .07);
-        cell.title = `${k}: ${v ? fmtFull(v) : 'sin gasto'}`;
+        cell.title = `${fmtDate(k)}: ${v ? fmtFull(v) : 'sin gasto'}`;
         cal.appendChild(cell);
       }
     }

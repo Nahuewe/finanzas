@@ -1,33 +1,42 @@
 import { FILTERED, METRICS, C, COLORS } from '../state.js';
-import { fmt, fmtFull, esc, sortedEntries, mkChart, chartOpts, monthLabel } from '../helpers.js';
+import { fmt, fmtFull, esc, sortedEntries, mkChart, chartOpts, monthLabel, axX, axY, fmtMonth } from '../helpers.js';
+import { matcher } from '../config.js';
+import { ownMoney } from '../insights.js';
 
 export function renderIngresos() {
   const i = FILTERED.ingresos;
   const { tI, monI, iMonths: months, byCatI } = METRICS;
   const bycat = sortedEntries(byCatI);
-  const salario = i.filter((r) => r.cat === 'Salario');
-  const lastSal = salario.sort((a, b) => (b.fecha > a.fecha ? 1 : -1))[0]?.monto || 0;
-  const freelance = i.filter((r) => r.cat === 'Freelance').reduce((a, r) => a + r.monto, 0);
+  const isSalary = (r) => /salario|sueldo/i.test(r.cat);
+  // el sueldo puede entrar en varios pagos: se suma el mes completo más reciente que tenga sueldo
+  const salMonth = [...METRICS.fullMonths].reverse().find((m) => i.some((r) => isSalary(r) && r.fecha.startsWith(m)));
+  const salRows = salMonth ? i.filter((r) => isSalary(r) && r.fecha.startsWith(salMonth)) : [];
+  const lastSal = salRows.reduce((s, r) => s + r.monto, 0);
+
+  const own = ownMoney(FILTERED.gastos, i, matcher('reintegros'));
+  const tot = (k) => Object.values(own).reduce((s, v) => s + v[k], 0);
+  const ownIncome = tot('ingreso'), refunds = tot('reintegros'), loansBack = tot('cobrado');
+  const fullWithIncome = METRICS.fullMonths.filter((m) => own[m]);
+  const ownAvg = fullWithIncome.length ? fullWithIncome.reduce((s, m) => s + own[m].ingreso, 0) / fullWithIncome.length : 0;
+  const share = (v) => (tI ? Math.round(v / tI * 100) : 0) + '% del total';
 
   document.getElementById('kpiIngresos').innerHTML = `
-    <div class="kpi green"><div class="label">Total Ingresos</div><div class="value">${fmt(tI)}</div><div class="sub">${i.length} tx</div></div>
-    <div class="kpi blue"><div class="label">Salario Último</div><div class="value">${fmt(lastSal)}</div><div class="sub">más reciente</div></div>
-    <div class="kpi purple"><div class="label">Freelance</div><div class="value">${fmt(freelance)}</div><div class="sub">${i.filter((r) => r.cat === 'Freelance').length} pagos</div></div>
-    <div class="kpi yellow"><div class="label">Promedio Mensual</div><div class="value">${fmt(months.length ? tI / months.length : 0)}</div><div class="sub">${months.length} meses</div></div>`;
+    <div class="kpi green"><div class="label">Total ingresos</div><div class="value">${fmt(tI)}</div><div class="sub">${i.length} tx</div></div>
+    <div class="kpi blue"><div class="label">Ingreso propio</div><div class="value">${fmt(ownIncome)}</div><div class="sub">${share(ownIncome)}</div></div>
+    <div class="kpi orange"><div class="label">Reintegros</div><div class="value">${fmt(refunds)}</div><div class="sub">${share(refunds)}</div></div>
+    <div class="kpi purple"><div class="label">Préstamos cobrados</div><div class="value">${fmt(loansBack)}</div><div class="sub">${share(loansBack)}</div></div>
+    <div class="kpi yellow"><div class="label">Propio por mes</div><div class="value">${fmt(ownAvg)}</div><div class="sub">promedio, meses completos</div></div>
+    <div class="kpi green"><div class="label">Sueldo</div><div class="value">${fmt(lastSal)}</div><div class="sub">${salMonth ? `${fmtMonth(salMonth)} · ${salRows.length} pago(s)` : 'sin datos'}</div></div>`;
+
+  const topCats = bycat.slice(0, 5).map(([c]) => c);
+  const amountIn = (m, test) => i.reduce((s, r) => (r.fecha.startsWith(m) && test(r) ? s + r.monto : s), 0);
+  const datasets = topCats.map((c, k) => ({ label: c, backgroundColor: COLORS[k % COLORS.length], data: months.map((m) => amountIn(m, (r) => r.cat === c)) }));
+  if (bycat.length > topCats.length) datasets.push({ label: 'Otras', backgroundColor: C.inkFaint, data: months.map((m) => amountIn(m, (r) => !topCats.includes(r.cat))) });
 
   mkChart('chartIngMensual', {
     type: 'bar',
-    data: {
-      labels: months.map(monthLabel),
-      datasets: [{
-        data: months.map((m) => monI[m] || 0),
-        backgroundColor: months.map((m) => (monI[m] || 0) > 2000000 ? C.greenSoftBg + '.7)' : C.greenSoftBg + '.3)'),
-        borderColor: C.green,
-        borderWidth: 1,
-        borderRadius: 3
-      }]
-    },
-    options: chartOpts()
+    data: { labels: months.map(monthLabel), datasets },
+    options: chartOpts({ legend: true, x: { ...axX, stacked: true }, y: { ...axY(), stacked: true } }),
   });
 
   const barEl = document.getElementById('ingBarras');
